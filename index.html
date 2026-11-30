@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="RAP Tracker"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.svg"><title>Rolimon's RAP Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--muted:#9aabc2;--text:#edf4ff;--accent:#69d5a5}
+    *{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1220,#111d30);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding:28px 16px}
+    main{max-width:900px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}.eyebrow{color:var(--muted);font-size:12px;letter-spacing:.12em;text-transform:uppercase}.pill{border:1px solid #2c405b;border-radius:99px;padding:7px 11px;color:var(--accent);font-size:12px}
+    h1{font-size:clamp(25px,5vw,38px);margin:7px 0}.sub{color:var(--muted);margin:0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}.card,.chartbox{background:rgba(19,30,48,.94);border:1px solid #263750;border-radius:18px;padding:18px;box-shadow:0 12px 35px #0002}.label{font-size:12px;color:var(--muted)}.value{font-size:clamp(22px,4vw,32px);font-weight:750;margin-top:8px;font-variant-numeric:tabular-nums}.change{font-size:13px;margin-top:5px;color:var(--muted)}.charthead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.charthead h2{font-size:17px;margin:0}.chartwrap{height:360px;position:relative}.foot{color:var(--muted);font-size:12px;line-height:1.6;margin:18px 3px}.status{font-size:13px;color:var(--muted);margin-top:12px}.error{color:#ffb4a9}.empty{padding:70px 10px;text-align:center;color:var(--muted)}a{color:var(--accent)}
+    @media(max-width:620px){.grid{grid-template-columns:1fr}.chartwrap{height:280px}.card{padding:15px}}
+  </style>
+</head>
+<body><main>
+  <div class="top"><div><div class="eyebrow">Roblox · suivi d’objet</div><h1 id="itemName">RAP Tracker</h1><p class="sub">Historique quotidien du RAP depuis Rolimon’s</p></div><div class="pill">Mise à jour prévue chaque jour à 20 h · Paris</div></div>
+  <section class="grid">
+    <div class="card"><div class="label">RAP le plus récent</div><div class="value" id="current">—</div><div class="change" id="lastDate">En attente de la première collecte</div></div>
+    <div class="card"><div class="label">Évolution depuis le début</div><div class="value" id="totalChange">—</div><div class="change" id="totalPercent">—</div></div>
+    <div class="card"><div class="label">Nombre de relevés</div><div class="value" id="count">0</div><div class="change">Un relevé par jour au maximum</div></div>
+  </section>
+  <section class="chartbox"><div class="charthead"><h2>Évolution du RAP</h2><span class="label">Valeurs en Robux (R$)</span></div><div class="chartwrap" id="chartWrap"><canvas id="rapChart" aria-label="Graphique de l'évolution quotidienne du RAP"></canvas></div><div class="status" id="status">Chargement de l’historique…</div></section>
+  <p class="foot">Objet suivi : <strong>ID 19027209</strong> · Source : <a href="https://www.rolimons.com/item/19027209" target="_blank" rel="noopener">fiche Rolimon’s</a>.<br>Les relevés commencent à l’installation : aucun historique antérieur n’est inventé. Si Rolimon’s est indisponible à l’heure prévue, la collecte sera retentée au prochain lancement planifié.</p>
+</main>
+<script>
+if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {})); }
+(async()=>{
+ const status=document.getElementById('status');
+ try{
+  const res=await fetch('./data/history.json?ts='+Date.now(),{cache:'no-store'});
+  if(!res.ok) throw new Error('Fichier historique indisponible ('+res.status+').');
+  const data=await res.json(); const rows=Array.isArray(data.records)?data.records:[];
+  if(data.item_name) document.getElementById('itemName').textContent=data.item_name;
+  document.getElementById('count').textContent=rows.length;
+  if(rows.length){
+   const first=rows[0],last=rows[rows.length-1];
+   document.getElementById('current').textContent=Number(last.rap).toLocaleString('fr-FR')+' R$';
+   document.getElementById('lastDate').textContent='Dernier relevé : '+last.date;
+   const delta=last.rap-first.rap, pct=first.rap?delta/first.rap*100:0;
+   document.getElementById('totalChange').textContent=(delta>0?'+':'')+delta.toLocaleString('fr-FR')+' R$';
+   document.getElementById('totalPercent').textContent=(pct>0?'+':'')+pct.toFixed(2).replace('.',',')+' % depuis le premier relevé';
+  }
+  new Chart(document.getElementById('rapChart'),{type:'line',data:{labels:rows.map(x=>x.date),datasets:[{label:'RAP',data:rows.map(x=>x.rap),borderColor:'#69d5a5',backgroundColor:'rgba(105,213,165,.13)',fill:true,tension:.25,pointRadius:rows.length>45?1.5:3,pointHoverRadius:6,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,interaction:{intersect:false,mode:'index'},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+Number(c.raw).toLocaleString('fr-FR')+' R$'}}},scales:{x:{ticks:{color:'#9aabc2',maxTicksLimit:9},grid:{color:'rgba(154,171,194,.08)'}},y:{beginAtZero:false,ticks:{color:'#9aabc2',callback:v=>Number(v).toLocaleString('fr-FR')},grid:{color:'rgba(154,171,194,.1)'}}}}});
+  status.textContent=rows.length?'Historique chargé · dernière synchronisation : '+(data.updated_at||'non renseignée'):'Le graphique apparaîtra après la première collecte automatique.';
+ }catch(e){status.textContent='Impossible de charger les données : '+e.message;status.classList.add('error');}
+})();
+</script></body></html>
