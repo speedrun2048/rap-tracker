@@ -94,8 +94,3 @@ def main():
 if __name__ == "__main__":
     main()
 
-    DATA_FILE.write_text(json.dumps(history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Saved {name}: RAP {rap} on {today}")
-
-if __name__ == "__main__":
-    main()
