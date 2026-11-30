@@ -14,7 +14,7 @@ def main():
     now = datetime.now(TZ)
     # GitHub Actions runs at 18:00 and 19:00 UTC to cover CEST/CET.
     # Only the run that corresponds to 20:00 in Paris performs collection.
-    if os.getenv("GITHUB_ACTIONS") == "true" and now.hour != 20:
+if os.getenv("GITHUB_EVENT_NAME") == "schedule" and now.hour != 20:
         print(f"Skip: Paris local time is {now:%H:%M}; target is 20:00.")
         return
     req = urllib.request.Request(API_URL, headers={"User-Agent": "Mozilla/5.0 (compatible; RAPTracker/1.0)", "Referer": "https://www.rolimons.com/"})
